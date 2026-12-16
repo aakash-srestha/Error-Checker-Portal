@@ -104,5 +104,18 @@ pytest -q
 
 Choose either method in **Admin Panel -> Google Sheets & Regions** (`/admin/sheets`):
 
-1. **Service Account (`gspread`):** place `service_account.json` in the project root, share the target Google Sheet with the service account's `client_email` (Editor permission), and paste the Spreadsheet ID or full Google Sheet URL into the Admin Panel.
+1. **Service Account (`gspread`):** place `service_account.json` in the project root (or set `GSHEET_CREDENTIALS_JSON` to the raw JSON string on cloud hosts like Render), share the target Google Sheet with the service account's `client_email` (Editor permission), and paste the Spreadsheet ID or full Google Sheet URL into the Admin Panel.
 2. **Apps Script Webhook (`webhook`):** deploy `google_apps_script_bridge.gs` inside your Google Sheet (`Extensions -> Apps Script -> Deploy -> Web app`), set `GOOGLE_APPS_SCRIPT_WEBHOOK_URL` in `.env`, and select `webhook` in the Admin Panel.
+
+---
+
+## Deploying to Render
+
+This repository includes a declarative [render.yaml](file:///c:/Users/mrskeleton/Desktop/Python%20CRC%20page/render.yaml) Blueprint that provisions both the Flask/Gunicorn Web Service and a Render PostgreSQL database:
+
+1. Ensure `jumphost.wlink.com.np:3128` is reachable from Render's outbound network.
+2. In the [Render Dashboard](https://dashboard.render.com/), click **New -> Blueprint** and connect `aakash-srestha/Error-Checker-Portal`.
+3. When prompted for `sync: false` secrets, enter:
+   - `ADMIN_BOOTSTRAP_PASSWORD` (minimum 10 characters; creates the initial `admin` portal login on first boot—rotate it under `/auth/account` and clear the variable afterwards).
+   - `GSHEET_SPREADSHEET_NAME` and either `GSHEET_CREDENTIALS_JSON` (Service Account JSON string) or `GOOGLE_APPS_SCRIPT_WEBHOOK_URL`.
+4. Render automatically wires `DATABASE_URL` from `error-checker-db` (normalized to `postgresql+psycopg://`), sets `FLASK_ENV=production`, enables HTTPS cookies and `ProxyFix`, and monitors `/healthz`.

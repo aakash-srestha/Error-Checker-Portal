@@ -206,6 +206,7 @@ def run_collection(
                 spreadsheet_id=target.spreadsheet_id,
                 worksheet_name=target.worksheet_name,
                 credentials_file=cfg.get("GSHEET_CREDENTIALS_FILE", ""),
+                credentials_json=cfg.get("GSHEET_CREDENTIALS_JSON", ""),
                 webhook_url=cfg.get("GOOGLE_APPS_SCRIPT_WEBHOOK_URL", ""),
                 webhook_token=cfg.get("GOOGLE_APPS_SCRIPT_WEBHOOK_TOKEN", ""),
             )

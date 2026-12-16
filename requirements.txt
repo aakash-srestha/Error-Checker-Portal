@@ -1,9 +1,13 @@
 # --- Web framework and extensions ---
 Flask>=3.0.0
-Flask-SQLAlchemy>=3.1.1       # ORM layer (SQLite in dev, PostgreSQL in prod)
+Flask-SQLAlchemy>=3.1.1       # ORM layer (SQLite in dev, PostgreSQL on Render)
 Flask-Login>=0.6.3            # Session-based auth for portal and admin panel
 Flask-WTF>=1.2.1              # CSRF protection + form validation
 SQLAlchemy>=2.0.25
+
+# --- Production WSGI & PostgreSQL driver (Render / Linux cloud deployment) ---
+gunicorn>=22.0.0; sys_platform != 'win32'
+psycopg[binary]>=3.1.18
 
 # --- SSH (jumphost + Juniper) ---
 paramiko>=3.4.0
@@ -11,7 +15,7 @@ paramiko>=3.4.0
 # --- Google Sheets ---
 gspread>=6.1.0
 google-auth>=2.29.0
-requests>=2.31.0              # Used by the optional Apps Script webhook publisher
+requests>=2.31.0              # Used by optional webhook/HTTP helpers
 
 # --- Configuration ---
 python-dotenv>=1.0.1

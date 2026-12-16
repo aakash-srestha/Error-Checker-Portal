@@ -80,6 +80,7 @@ def build_sheet_payload(
 def _publish_via_gspread(
     *,
     credentials_file: str,
+    credentials_json: str = "",
     spreadsheet_id: str,
     worksheet_name: str,
     headers: List[str],
@@ -87,14 +88,24 @@ def _publish_via_gspread(
 ) -> str:
     """
     Append `matrix` to `spreadsheet_id` / `worksheet_name` using `gspread` and
-    a Google Cloud Service Account JSON file.
+    either an inline Service Account JSON env var (`credentials_json`, ideal
+    for Render) or a Service Account JSON file on disk (`credentials_file`).
 
     Automatically creates the worksheet tab and writes `headers` on row 1 if
     the tab does not exist or is completely empty.
     """
+    cred_dict: Dict[str, Any] | None = None
+    if credentials_json and credentials_json.strip():
+        try:
+            cred_dict = json.loads(credentials_json)
+        except json.JSONDecodeError as exc:
+            raise PublishError("GSHEET_CREDENTIALS_JSON is not valid JSON") from exc
+
     cred_path = Path(credentials_file)
-    if not cred_path.is_file():
-        raise PublishError(f"Service account file not found: {cred_path}")
+    if cred_dict is None and not cred_path.is_file():
+        raise PublishError(
+            f"Service account file not found ({cred_path}) and GSHEET_CREDENTIALS_JSON is unset"
+        )
 
     sheet_id = clean_spreadsheet_id(spreadsheet_id)
     if not sheet_id:
@@ -106,7 +117,10 @@ def _publish_via_gspread(
         raise PublishError("gspread is not installed (run pip install -r requirements.txt)") from exc
 
     try:
-        client = gspread.service_account(filename=str(cred_path))
+        if cred_dict is not None:
+            client = gspread.service_account_from_dict(cred_dict)
+        else:
+            client = gspread.service_account(filename=str(cred_path))
         spreadsheet = client.open_by_key(sheet_id)
         try:
             worksheet = spreadsheet.worksheet(worksheet_name)
@@ -230,6 +244,7 @@ def publish_rows(
     spreadsheet_id: str,
     worksheet_name: str,
     credentials_file: str = "",
+    credentials_json: str = "",
     webhook_url: str = "",
     webhook_token: str = "",
 ) -> str:
@@ -267,6 +282,7 @@ def publish_rows(
     if mode == "gspread":
         return _publish_via_gspread(
             credentials_file=credentials_file,
+            credentials_json=credentials_json,
             spreadsheet_id=spreadsheet_id,
             worksheet_name=worksheet_name,
             headers=headers,

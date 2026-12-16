@@ -4,6 +4,7 @@ import json
 from unittest.mock import patch
 
 from collector.normalizer import all_columns
+from config import normalize_database_url
 from publishers.gsheets import (
     PublishError,
     build_sheet_payload,
@@ -73,3 +74,30 @@ def test_missing_credentials_raises_publish_error():
         raise AssertionError("Expected PublishError")
     except PublishError as exc:
         assert "not found" in str(exc)
+
+
+def test_render_database_url_normalization_and_inline_json_creds():
+    assert (
+        normalize_database_url("postgres://u:p@db.render.com:5432/crc", "sqlite:///x.db")
+        == "postgresql+psycopg://u:p@db.render.com:5432/crc"
+    )
+    assert (
+        normalize_database_url("postgresql://u:p@db.render.com:5432/crc", "sqlite:///x.db")
+        == "postgresql+psycopg://u:p@db.render.com:5432/crc"
+    )
+    assert normalize_database_url("", "sqlite:///x.db") == "sqlite:///x.db"
+
+    rows = _rows()
+    try:
+        publish_rows(
+            rows,
+            columns=[("interface", "Interface")],
+            publisher="gspread",
+            spreadsheet_id="1AbCdEfGhIjKlMn",
+            worksheet_name="Tab1",
+            credentials_json="{not-valid-json",
+        )
+        raise AssertionError("Expected PublishError for malformed GSHEET_CREDENTIALS_JSON")
+    except PublishError as exc:
+        assert "GSHEET_CREDENTIALS_JSON" in str(exc)
+

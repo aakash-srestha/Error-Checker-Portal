@@ -416,14 +416,15 @@ def sheets():
         return redirect(url_for("admin.sheets"))
 
     sa_path = Path(cfg.get("GSHEET_CREDENTIALS_FILE", "service_account.json"))
+    sa_ready = sa_path.is_file() or bool((cfg.get("GSHEET_CREDENTIALS_JSON") or "").strip())
     regions = RegionMapping.query.order_by(RegionMapping.site_code).all()
 
     return render_template(
         "admin/sheets.html",
         active_tab="sheets",
         target=target,
-        sa_exists=sa_path.is_file(),
-        sa_name=sa_path.name,
+        sa_exists=sa_ready,
+        sa_name="GSHEET_CREDENTIALS_JSON" if cfg.get("GSHEET_CREDENTIALS_JSON") else sa_path.name,
         webhook_configured=bool(cfg.get("GOOGLE_APPS_SCRIPT_WEBHOOK_URL")),
         regions=regions,
     )
@@ -473,6 +474,7 @@ def test_sheet_publish():
             spreadsheet_id=target.spreadsheet_id,
             worksheet_name=target.worksheet_name,
             credentials_file=cfg.get("GSHEET_CREDENTIALS_FILE", ""),
+            credentials_json=cfg.get("GSHEET_CREDENTIALS_JSON", ""),
             webhook_url=cfg.get("GOOGLE_APPS_SCRIPT_WEBHOOK_URL", ""),
             webhook_token=cfg.get("GOOGLE_APPS_SCRIPT_WEBHOOK_TOKEN", ""),
         )

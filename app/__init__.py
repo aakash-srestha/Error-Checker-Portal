@@ -25,6 +25,8 @@ from pathlib import Path
 
 import click
 from flask import Flask
+from sqlalchemy.exc import IntegrityError
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.extensions import csrf, db, login_manager
 from config import CONFIG_MAP
@@ -43,6 +45,11 @@ def create_app(config_name: str | None = None) -> Flask:
     app.config.setdefault("REMEMBER_COOKIE_HTTPONLY", True)
     app.config.setdefault("REMEMBER_COOKIE_SAMESITE", "Lax")
     app.config["REMEMBER_COOKIE_SECURE"] = app.config.get("SESSION_COOKIE_SECURE", False)
+
+    if app.config.get("TRUST_PROXY_HEADERS"):
+        # Honor X-Forwarded-For and X-Forwarded-Proto from Render's reverse
+        # proxy so rate limiting and HTTPS redirects see real client IPs/schemes.
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)  # type: ignore[assignment]
 
     _configure_logging(app)
 
@@ -74,7 +81,15 @@ def create_app(config_name: str | None = None) -> Flask:
 
     with app.app_context():
         db.create_all()
-        seed_defaults(app)
+        try:
+            seed_defaults(app)
+        except IntegrityError:
+            # Guard against concurrent Gunicorn worker startup race conditions.
+            db.session.rollback()
+        # Dispose any bootstrap DB connections so Gunicorn --preload never
+        # shares a parent PostgreSQL socket across forked workers.
+        if not app.config.get("TESTING"):
+            db.engine.dispose()
 
     return app
 

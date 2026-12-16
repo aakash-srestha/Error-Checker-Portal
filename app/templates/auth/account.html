@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Account Settings - Juniper Interface Error Portal{% endblock %}
+
+{% block content %}
+<section class="card auth-card">
+  <h1>Account Settings</h1>
+  <p class="muted">Signed in as <strong>{{ current_user.username }}</strong>
+    {% if current_user.is_admin %}<span class="badge badge-info">Admin</span>{% endif %}
+  </p>
+
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+
+    <div class="form-group">
+      {{ form.jumphost_username.label }}
+      {{ form.jumphost_username(class="input", placeholder="e.g. aakash.shrestha1") }}
+      <small class="help-text">Pre-fills the jumphost user field on the Device Query page.</small>
+      {% for err in form.jumphost_username.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+    </div>
+
+    <hr class="divider">
+    <h2>Change Portal Password</h2>
+
+    <div class="form-group">
+      {{ form.current_password.label }}
+      {{ form.current_password(class="input", autocomplete="current-password") }}
+      {% for err in form.current_password.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+    </div>
+
+    <div class="form-group">
+      {{ form.new_password.label }}
+      {{ form.new_password(class="input", autocomplete="new-password") }}
+      {% for err in form.new_password.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+    </div>
+
+    <div class="form-group">
+      {{ form.confirm_password.label }}
+      {{ form.confirm_password(class="input", autocomplete="new-password") }}
+      {% for err in form.confirm_password.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+    </div>
+
+    <div class="form-actions">
+      {{ form.submit(class="btn btn-primary") }}
+    </div>
+  </form>
+</section>
+{% endblock %}

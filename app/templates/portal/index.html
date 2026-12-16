@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}Device Query - Juniper Interface Error Portal{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h1>Query Juniper Device Interface Errors</h1>
+  <p class="muted">
+    Active Jumphost: <code>{{ config['JUMPHOST_ADDR'] }}:{{ config['JUMPHOST_PORT'] }}</code>
+    (provider: <code>{{ config['JUMPHOST_PROVIDER'] }}</code>).
+    Passwords are held only in memory for this request and are never written to disk or logs.
+  </p>
+
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="form-grid">
+      <div class="form-group">
+        {{ form.device_name.label }}
+        {{ form.device_name(class="input", placeholder="e.g. jnpr-klpr-01") }}
+        {% for err in form.device_name.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+      </div>
+
+      <div class="form-group">
+        {{ form.jumphost_username.label }}
+        {{ form.jumphost_username(class="input", placeholder="e.g. aakash.shrestha1") }}
+        {% for err in form.jumphost_username.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+      </div>
+
+      <div class="form-group">
+        {{ form.jumphost_password.label }}
+        {{ form.jumphost_password(class="input", autocomplete="off") }}
+      </div>
+
+      <div class="form-group">
+        {{ form.only_interfaces.label }}
+        {{ form.only_interfaces(class="input", placeholder="All ge-/xe-/et-/ae ports") }}
+      </div>
+    </div>
+
+    <details style="margin-top: 0.4rem;">
+      <summary style="cursor: pointer; font-size: 13px; color: var(--muted);">
+        Separate router credentials &amp; collection options
+      </summary>
+      <div class="form-grid" style="margin-top: 0.65rem;">
+        <div class="form-group">
+          {{ form.device_username.label }}
+          {{ form.device_username(class="input", autocomplete="off") }}
+        </div>
+        <div class="form-group">
+          {{ form.device_password.label }}
+          {{ form.device_password(class="input", autocomplete="off") }}
+        </div>
+        <div class="form-group">
+          <div class="form-check">{{ form.bulk_mode() }} {{ form.bulk_mode.label }}</div>
+          <div class="form-check">{{ form.demo_mode() }} {{ form.demo_mode.label }}</div>
+        </div>
+      </div>
+    </details>
+
+    <div class="form-actions">
+      {{ form.submit(class="btn btn-primary") }}
+    </div>
+  </form>
+</section>
+
+{% if active_run %}
+<section class="card">
+  <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.75rem;">
+    <div>
+      <h2>
+        Run #{{ active_run.id }} &mdash; {{ active_run.device.name }}
+        {% if active_run.device.hostname and active_run.device.hostname != active_run.device.name %}
+          ({{ active_run.device.hostname }})
+        {% endif %}
+      </h2>
+      <p class="muted" style="margin-bottom: 0.5rem;">
+        Collected: {{ active_run.started_at.strftime('%Y-%m-%d %H:%M:%S UTC') if active_run.started_at else '' }}
+        | Status: <strong>{{ active_run.status }}</strong>
+        | Google Sheets: <code>{{ active_run.sheet_status or 'n/a' }}</code>
+      </p>
+    </div>
+    <div style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;">
+      <span class="badge badge-OK">OK: {{ summary['OK'] }}</span>
+      <span class="badge badge-WARN">WARN: {{ summary['WARN'] }}</span>
+      <span class="badge badge-ALERT">ALERT: {{ summary['ALERT'] }}</span>
+      <span class="badge badge-DOWN">DOWN: {{ summary['DOWN'] }}</span>
+      <span class="badge badge-ERROR">ERROR: {{ summary['ERROR'] }}</span>
+      {% if previous_run %}
+        <a class="btn btn-sm" href="{{ url_for('portal.compare', target_id=active_run.id, base_id=previous_run.id) }}">
+          Compare vs Run #{{ previous_run.id }}
+        </a>
+      {% endif %}
+      <a class="btn btn-sm" href="{{ url_for('portal.export_csv', run_id=active_run.id) }}">Download CSV</a>
+    </div>
+  </div>
+
+  <form method="get" class="form-actions" style="margin: 0.5rem 0 0.85rem; flex-wrap: wrap;">
+    <input type="hidden" name="run_id" value="{{ active_run.id }}">
+    <select name="status" class="input" style="width: auto;">
+      {% for opt, label in [('ALL', 'All Statuses'), ('FLAGGED', 'Flagged Only (Non-OK)'), ('ALERT', 'ALERT'), ('WARN', 'WARN'), ('DOWN', 'DOWN'), ('ERROR', 'ERROR'), ('OK', 'OK')] %}
+        <option value="{{ opt }}" {% if status_filter == opt %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <input type="text" name="q" value="{{ search_q }}" class="input" style="width: 260px;"
+           placeholder="Filter interface, bundle, description...">
+    <button type="submit" class="btn btn-sm">Apply Filter</button>
+    {% if status_filter != 'ALL' or search_q %}
+      <a class="btn btn-sm" href="{{ url_for('portal.index', run_id=active_run.id) }}">Clear</a>
+    {% endif %}
+    <span class="muted" style="margin-left: auto; font-size: 12.5px;">
+      Showing {{ rows|length }} of {{ summary['TOTAL'] }} interface(s) across {{ columns|length }} visible column(s)
+    </span>
+  </form>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          {% for col in columns %}
+            <th title="{{ col.key }}">{{ col.label }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            {% for col in columns %}
+              {% set val = row.get(col.key) %}
+              {% if col.key == 'status_flag' %}
+                <td>
+                  <span class="badge badge-{{ val }}"
+                        title="{{ (row.get('_status_reasons') or []) | join('; ') }}">
+                    {{ val }}
+                  </span>
+                </td>
+              {% elif '.' in col.key %}
+                {% if val is none %}
+                  <td class="num na">n/a</td>
+                {% else %}
+                  <td class="num">{{ val }}</td>
+                {% endif %}
+              {% else %}
+                <td>{{ '' if val is none else val }}</td>
+              {% endif %}
+            {% endfor %}
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="{{ columns|length }}" class="muted">No interfaces match the selected filter.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+<section class="card">
+  <p class="muted" style="margin: 0;">
+    No device snapshots collected yet. Enter a Juniper device above (or tick
+    <strong>Demo / Sample mode</strong> to preview offline using sample data).
+  </p>
+</section>
+{% endif %}
+{% endblock %}

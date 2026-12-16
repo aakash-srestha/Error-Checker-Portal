@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Counter Delta Compare - Juniper Interface Error Portal{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h1>Snapshot Counter-Delta Comparison</h1>
+  <p class="muted">
+    Compares two runs of the same Juniper device to distinguish actively increasing
+    error counters (<strong>GROWING</strong>) from static historical counts (<strong>STABLE</strong>).
+  </p>
+
+  {% if target_run and device_runs|length >= 2 %}
+  <form method="get" class="form-grid">
+    <div class="form-group" style="margin-bottom: 0;">
+      <label for="base_id">Baseline Snapshot (Older)</label>
+      <select id="base_id" name="base_id" class="input">
+        {% for r in device_runs %}
+          <option value="{{ r.id }}" {% if base_run and r.id == base_run.id %}selected{% endif %}>
+            Run #{{ r.id }} &mdash; {{ r.started_at.strftime('%Y-%m-%d %H:%M:%S UTC') if r.started_at else '' }} ({{ r.interface_count }} ports)
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group" style="margin-bottom: 0;">
+      <label for="target_id">Target Snapshot (Newer)</label>
+      <select id="target_id" name="target_id" class="input">
+        {% for r in device_runs %}
+          <option value="{{ r.id }}" {% if r.id == target_run.id %}selected{% endif %}>
+            Run #{{ r.id }} &mdash; {{ r.started_at.strftime('%Y-%m-%d %H:%M:%S UTC') if r.started_at else '' }} ({{ r.interface_count }} ports)
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <div class="form-check">
+        <input id="only_growing" type="checkbox" name="only_growing" value="1" {% if only_growing %}checked{% endif %}>
+        <label for="only_growing">Hide STABLE ports</label>
+      </div>
+      <button type="submit" class="btn btn-sm btn-primary">Compare Snapshots</button>
+    </div>
+  </form>
+  {% elif target_run %}
+    <p class="muted">
+      Only one snapshot exists for <strong>{{ target_run.device.name }}</strong> (Run #{{ target_run.id }}).
+      Run a second extraction on the same device to compare counter deltas.
+    </p>
+  {% else %}
+    <p class="muted">No completed collection runs exist yet.</p>
+  {% endif %}
+</section>
+
+{% if target_run and base_run %}
+<section class="card">
+  <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.75rem;">
+    <h2>{{ target_run.device.name }}: Run #{{ base_run.id }} &rarr; Run #{{ target_run.id }}</h2>
+    <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+      <span class="badge badge-ALERT">GROWING: {{ counts['GROWING'] }}</span>
+      <span class="badge badge-WARN">RESET: {{ counts['RESET'] }}</span>
+      <span class="badge badge-info">NEW: {{ counts['NEW'] }}</span>
+      <span class="badge badge-OK">STABLE: {{ counts['STABLE'] }}</span>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Delta State</th>
+          <th>Current Flag</th>
+          <th>Interface</th>
+          <th>Bundle (AE)</th>
+          <th>Description</th>
+          <th>Interval (s)</th>
+          <th>Counter Increases Between Snapshots</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in diffs %}
+          <tr>
+            <td>
+              <span class="badge {{ 'badge-ALERT' if d.delta_state == 'GROWING' else ('badge-WARN' if d.delta_state == 'RESET' else ('badge-info' if d.delta_state == 'NEW' else 'badge-OK')) }}">
+                {{ d.delta_state }}
+              </span>
+            </td>
+            <td><span class="badge badge-{{ d.status_flag }}">{{ d.status_flag }}</span></td>
+            <td><strong>{{ d.interface }}</strong></td>
+            <td>{{ d.bundle }}</td>
+            <td>{{ d.description }}</td>
+            <td class="num">{{ ('%.0f' % d.elapsed_seconds) if d.elapsed_seconds is not none else 'n/a' }}</td>
+            <td>{{ d.growing_summary }}</td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="7" class="muted">No interfaces matched the current comparison filter.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

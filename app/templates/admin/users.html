@@ -1,0 +1,113 @@
+{% extends "admin/_layout.html" %}
+
+{% block admin_content %}
+<section class="card">
+  <h1>Create Portal Account</h1>
+  <p class="muted">Creates a portal login. Jumphost SSH passwords are never stored here.</p>
+
+  <form method="post" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-group" style="margin-bottom: 0;">
+      <label for="username">Portal Username</label>
+      <input id="username" type="text" name="username" class="input" required>
+    </div>
+    <div class="form-group" style="margin-bottom: 0;">
+      <label for="password">Initial Portal Password (min 10 chars)</label>
+      <input id="password" type="password" name="password" class="input" autocomplete="new-password" required>
+    </div>
+    <div class="form-group" style="margin-bottom: 0;">
+      <label for="jumphost_username">Default Jumphost User (optional)</label>
+      <input id="jumphost_username" type="text" name="jumphost_username" class="input" placeholder="aakash.shrestha1">
+    </div>
+    <div>
+      <div class="form-check">
+        <input id="is_admin" type="checkbox" name="is_admin">
+        <label for="is_admin">Grant Admin Panel access</label>
+      </div>
+      <button type="submit" class="btn btn-sm btn-primary">Create User</button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Registered Portal Users</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Username</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Default Jumphost User</th>
+          <th>Last Login (UTC)</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td><strong>{{ u.username }}</strong></td>
+            <td>
+              <span class="badge {{ 'badge-info' if u.is_admin else 'badge-OK' }}">
+                {{ 'Admin' if u.is_admin else 'Operator' }}
+              </span>
+            </td>
+            <td>
+              <span class="badge {{ 'badge-OK' if u.active else 'badge-DOWN' }}">
+                {{ 'Active' if u.active else 'Disabled' }}
+              </span>
+            </td>
+            <td><code>{{ u.jumphost_username or '' }}</code></td>
+            <td>{{ u.last_login.strftime('%Y-%m-%d %H:%M:%S') if u.last_login else 'never' }}</td>
+            <td>
+              {% if u.id != current_user.id %}
+                <form class="inline-form" method="post" action="{{ url_for('admin.toggle_user', user_id=u.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" name="field" value="active" class="btn btn-sm">
+                    {{ 'Disable' if u.active else 'Enable' }}
+                  </button>
+                  <button type="submit" name="field" value="is_admin" class="btn btn-sm">
+                    {{ 'Revoke Admin' if u.is_admin else 'Make Admin' }}
+                  </button>
+                </form>
+              {% else %}
+                <span class="muted">Current session</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Audit Log (Latest 100 Events)</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Timestamp (UTC)</th>
+          <th>User</th>
+          <th>Action</th>
+          <th>Detail</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in audits %}
+          <tr>
+            <td class="num">{{ a.id }}</td>
+            <td>{{ a.created_at.strftime('%Y-%m-%d %H:%M:%S') if a.created_at else '' }}</td>
+            <td>{{ a.user.username if a.user else 'anonymous' }}</td>
+            <td><code>{{ a.action }}</code></td>
+            <td>{{ a.detail or '' }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="muted">No audit events recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

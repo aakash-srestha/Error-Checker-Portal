@@ -1,0 +1,81 @@
+{% extends "admin/_layout.html" %}
+
+{% block admin_content %}
+<section class="card">
+  <h1>Field Group Quick Toggles</h1>
+  <p class="muted">Show or hide an entire Juniper statistics group across the Portal and CSV/Google Sheets exports.</p>
+
+  <div class="table-wrap" style="margin-bottom: 1rem;">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Field Group</th>
+          <th>Bulk Visibility</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for g in groups %}
+          <tr>
+            <td><code>{{ g }}</code></td>
+            <td>
+              <form class="inline-form" method="post" action="{{ url_for('admin.toggle_column_group') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="group" value="{{ g }}">
+                <button type="submit" name="action" value="show" class="btn btn-sm">Show All</button>
+                <button type="submit" name="action" value="hide" class="btn btn-sm">Hide All</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <form method="post" action="{{ url_for('admin.reset_columns') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-sm">Reset All Columns to Factory Defaults</button>
+  </form>
+</section>
+
+<section class="card">
+  <h1>Individual Column Visibility, Order &amp; Labels</h1>
+  <p class="muted">Lower <strong>Order</strong> integers appear further left in the portal table and Google Sheets.</p>
+
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Visible</th>
+            <th>Order</th>
+            <th>Field Group</th>
+            <th>Canonical Key</th>
+            <th>Display Label</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for col in columns %}
+            <tr>
+              <td>
+                <input type="checkbox" name="visible_{{ col.id }}" {% if col.visible %}checked{% endif %}>
+              </td>
+              <td>
+                <input type="number" name="position_{{ col.id }}" value="{{ col.position }}" class="input input-sm">
+              </td>
+              <td><code>{{ col.group }}</code></td>
+              <td><code>{{ col.key }}</code></td>
+              <td>
+                <input type="text" name="label_{{ col.id }}" value="{{ col.label }}" class="input" style="min-width: 220px;">
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Save Column Layout</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

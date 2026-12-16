@@ -1,0 +1,38 @@
+aakash.shrestha1@jnpr-klpr-01_MX960> show interfaces descriptions | display json
+{
+    "interface-information" : [
+    {
+        "attributes" : {"xmlns" : "http://xml.juniper.net/junos/21.4R0/junos-interface", "junos:style" : "description"},
+        "physical-interface" : [
+        {
+            "name" : [{"data" : "et-0/0/0"}],
+            "admin-status" : [{"data" : "up"}],
+            "oper-status" : [{"data" : "up"}],
+            "description" : [{"data" : "bras-klpr-02_et-7/1/0_WAN[ae21]"}]
+        },
+        {
+            "name" : [{"data" : "xe-0/1/0:0"}],
+            "admin-status" : [{"data" : "up"}],
+            "oper-status" : [{"data" : "up"}],
+            "description" : [{"data" : "gw-klpr-01_xe-0/1/7[ae16]"}]
+        },
+        {
+            "name" : [{"data" : "et-0/1/2"}],
+            "admin-status" : [{"data" : "up"}],
+            "oper-status" : [{"data" : "up"}],
+            "description" : [{"data" : "bras-klpr-02_et-2/2/0_LAN2"}]
+        }
+        ],
+        "logical-interface" : [
+        {
+            "name" : [{"data" : "et-0/1/2.3390"}],
+            "admin-status" : [{"data" : "up"}],
+            "oper-status" : [{"data" : "up"}],
+            "description" : [{"data" : "OLT_NPGJ_04_VL3390_EVPN"}]
+        }
+        ]
+    }
+    ]
+}
+
+{master}

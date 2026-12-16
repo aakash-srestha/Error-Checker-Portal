@@ -1,0 +1,59 @@
+aakash.shrestha1@jnpr-klpr-01_MX960> show interfaces et-0/0/0 extensive | display json
+{
+    "interface-information" : [
+    {
+        "physical-interface" : [
+        {
+            "name" : [{"data" : "et-0/0/0"}],
+            "admin-status" : [{"data" : "up", "attributes" : {"junos:format" : "Enabled"}}],
+            "oper-status" : [{"data" : "up"}],
+            "description" : [{"data" : "bras-klpr-02_et-7/1/0_WAN[ae21]"}],
+            "if-device-flags" : [{"ifdf-present" : [{"data" : [null]}]}],
+            "stp-traffic-statistics" : [{
+                "stp-input-bytes-dropped" : [{"data" : "0"}],
+                "stp-output-bytes-dropped" : [{"data" : "367969932"}],
+                "stp-input-packets-dropped" : [{"data" : "0"}],
+                "stp-output-packets-dropped" : [{"data" : "1709964"}]
+            }],
+            "input-error-list" : [{
+                "input-errors" : [{"data" : "12"}],
+                "input-drops" : [{"data" : "0"}],
+                "framing-errors" : [{"data" : "12"}],
+                "input-runts" : [{"data" : "0"}],
+                "input-discards" : [{"data" : "0"}],
+                "input-l3-incompletes" : [{"data" : "0"}],
+                "input-l2-channel-errors" : [{"data" : "0"}],
+                "input-l2-mismatch-timeouts" : [{"data" : "0"}],
+                "input-fifo-errors" : [{"data" : "0"}],
+                "input-resource-errors" : [{"data" : "0"}]
+            }],
+            "output-error-list" : [{
+                "carrier-transitions" : [{"data" : "3"}],
+                "output-errors" : [{"data" : "0"}],
+                "output-collisions" : [{"data" : "0"}],
+                "output-drops" : [{"data" : "4486646"}],
+                "aged-packets" : [{"data" : "0"}],
+                "mtu-errors" : [{"data" : "0"}],
+                "hs-link-crc-errors" : [{"data" : "0"}],
+                "output-fifo-errors" : [{"data" : "0"}],
+                "output-resource-errors" : [{"data" : "0"}]
+            }],
+            "ethernet-mac-statistics" : [{
+                "input-crc-errors" : [{"data" : "12"}],
+                "output-crc-errors" : [{"data" : "0"}],
+                "input-fifo-errors" : [{"data" : "0"}],
+                "output-fifo-errors" : [{"data" : "0"}],
+                "input-total-errors" : [{"data" : "12"}],
+                "output-total-errors" : [{"data" : "0"}]
+            }],
+            "ethernet-fec-statistics" : [{
+                "fec_ccw_count" : [{"data" : "8812"}],
+                "fec_nccw_count" : [{"data" : "0"}],
+                "fec_ccw_error_rate" : [{"data" : "3"}],
+                "fec_nccw_error_rate" : [{"data" : "0"}]
+            }]
+        }
+        ]
+    }
+    ]
+}

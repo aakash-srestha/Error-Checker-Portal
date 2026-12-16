@@ -1,0 +1,116 @@
+{% extends "admin/_layout.html" %}
+
+{% block admin_content %}
+<section class="card">
+  <h1>Google Sheets Target Configuration</h1>
+  <p class="muted">
+    Service Account file (<code>{{ sa_name }}</code>):
+    <strong>{{ 'Present' if sa_exists else 'Not found' }}</strong> |
+    Apps Script Webhook URL in <code>.env</code>:
+    <strong>{{ 'Configured' if webhook_configured else 'Not set' }}</strong>
+  </p>
+
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="spreadsheet_id">Spreadsheet ID or Full Google Sheet URL</label>
+        <input id="spreadsheet_id" type="text" name="spreadsheet_id"
+               value="{{ target.spreadsheet_id }}" class="input"
+               placeholder="1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789EXAMPLE">
+      </div>
+
+      <div class="form-group">
+        <label for="worksheet_name">Worksheet Tab Name</label>
+        <input id="worksheet_name" type="text" name="worksheet_name"
+               value="{{ target.worksheet_name }}" class="input"
+               placeholder="BNG_Error_Log">
+      </div>
+
+      <div class="form-group">
+        <label for="publisher">Transport Mode</label>
+        <select id="publisher" name="publisher" class="input">
+          <option value="gspread" {% if target.publisher == 'gspread' %}selected{% endif %}>
+            gspread (Service Account JSON)
+          </option>
+          <option value="webhook" {% if target.publisher == 'webhook' %}selected{% endif %}>
+            webhook (Google Apps Script Bridge)
+          </option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-check">
+      <input id="enabled" type="checkbox" name="enabled" {% if target.enabled %}checked{% endif %}>
+      <label for="enabled">Enable automatic Google Sheets publishing on every collection run</label>
+    </div>
+
+    <div class="form-check">
+      <input id="all_columns" type="checkbox" name="all_columns" {% if target.all_columns %}checked{% endif %}>
+      <label for="all_columns">Export all columns to Google Sheets (unchecked = export only visible portal columns)</label>
+    </div>
+
+    {% if target.last_status %}
+      <p class="muted" style="margin-top: 0.6rem;">Last publish status: <code>{{ target.last_status }}</code></p>
+    {% endif %}
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Save Sheet Target</button>
+    </div>
+  </form>
+
+  <form method="post" action="{{ url_for('admin.test_sheet_publish') }}" style="margin-top: 0.6rem;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-sm">Test Google Sheets Connection Now</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Hostname Site-Code to Region Mappings</h2>
+  <p class="muted">Maps site codes extracted from hostnames (e.g. <code>jnpr-klpr-01</code> &rarr; <code>klpr</code>) to readable region names.</p>
+
+  <form method="post" action="{{ url_for('admin.add_region') }}" class="form-grid" style="margin-bottom: 1rem;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-group" style="margin-bottom: 0;">
+      <label for="site_code">Site Code</label>
+      <input id="site_code" type="text" name="site_code" class="input" placeholder="e.g. klpr">
+    </div>
+    <div class="form-group" style="margin-bottom: 0;">
+      <label for="region_name">Region Name</label>
+      <input id="region_name" type="text" name="region_name" class="input" placeholder="e.g. Kathmandu-Kalanki">
+    </div>
+    <div>
+      <button type="submit" class="btn btn-sm btn-primary">Add / Update Mapping</button>
+    </div>
+  </form>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Site Code</th>
+          <th>Region Name</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in regions %}
+          <tr>
+            <td><code>{{ r.site_code }}</code></td>
+            <td>{{ r.region_name }}</td>
+            <td>
+              <form class="inline-form" method="post" action="{{ url_for('admin.delete_region', region_id=r.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm">Delete</button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="3" class="muted">No custom mappings yet (unmapped codes display upper-cased, e.g. KLPR).</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

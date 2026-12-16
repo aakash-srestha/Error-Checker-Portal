@@ -1,0 +1,88 @@
+{% extends "admin/_layout.html" %}
+
+{% block admin_content %}
+<section class="card">
+  <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap;">
+    <div>
+      <h1>Status Flag Thresholds</h1>
+      <p class="muted">
+        Inclusive lower bounds (<code>counter &gt;= alert</code> &rarr; <strong>ALERT</strong>;
+        <code>counter &gt;= warn</code> &rarr; <strong>WARN</strong>). Leave a level blank to disable it.
+      </p>
+    </div>
+    <form method="post" action="{{ url_for('admin.reset_thresholds') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-sm">Reset to Defaults</button>
+    </form>
+  </div>
+
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Enabled</th>
+            <th>Counter Key</th>
+            <th>WARN (&ge;)</th>
+            <th>ALERT (&ge;)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in settings %}
+            <tr>
+              <td>
+                <input type="checkbox" name="enabled_{{ s.id }}" {% if s.enabled %}checked{% endif %}>
+              </td>
+              <td><code>{{ s.key }}</code></td>
+              <td>
+                <input type="number" step="any" min="0" name="warn_{{ s.id }}"
+                       value="{{ '' if s.warn is none else ('%g' % s.warn) }}"
+                       class="input input-sm" placeholder="off">
+              </td>
+              <td>
+                <input type="number" step="any" min="0" name="alert_{{ s.id }}"
+                       value="{{ '' if s.alert is none else ('%g' % s.alert) }}"
+                       class="input input-sm" placeholder="off">
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if available_keys %}
+    <hr class="divider">
+    <h2>Add Threshold Rule for Another Counter</h2>
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="new_key">Counter</label>
+        <select id="new_key" name="new_key" class="input">
+          <option value="">-- Select counter (optional) --</option>
+          {% for k in available_keys %}
+            <option value="{{ k }}">{{ k }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="new_warn">WARN (&ge;)</label>
+        <input id="new_warn" type="number" step="any" min="0" name="new_warn" class="input" placeholder="optional">
+      </div>
+      <div class="form-group">
+        <label for="new_alert">ALERT (&ge;)</label>
+        <input id="new_alert" type="number" step="any" min="0" name="new_alert" class="input" placeholder="optional">
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="form-check" style="margin-top: 0.85rem;">
+      <input type="checkbox" id="recompute_existing" name="recompute_existing">
+      <label for="recompute_existing">Re-evaluate Status Flags on already stored database snapshots immediately</label>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Save Thresholds</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

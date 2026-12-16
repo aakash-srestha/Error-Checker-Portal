@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel - Juniper Interface Error Portal{% endblock %}
+
+{% block content %}
+<div class="subnav">
+  <a href="{{ url_for('admin.dashboard') }}" class="{{ 'active' if active_tab == 'dashboard' else '' }}">Overview</a>
+  <a href="{{ url_for('admin.columns') }}" class="{{ 'active' if active_tab == 'columns' else '' }}">Columns &amp; Field Groups</a>
+  <a href="{{ url_for('admin.thresholds') }}" class="{{ 'active' if active_tab == 'thresholds' else '' }}">Status Flag Thresholds</a>
+  <a href="{{ url_for('admin.sheets') }}" class="{{ 'active' if active_tab == 'sheets' else '' }}">Google Sheets &amp; Regions</a>
+  <a href="{{ url_for('admin.users') }}" class="{{ 'active' if active_tab == 'users' else '' }}">Users &amp; Audit Log</a>
+</div>
+
+{% block admin_content %}{% endblock %}
+{% endblock %}

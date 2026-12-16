@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Juniper Interface Error Portal{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="{{ url_for('portal.index') }}">Juniper CRC &amp; Error Portal</a>
+      {% if current_user.is_authenticated %}
+      <nav class="nav-links">
+        <a href="{{ url_for('portal.index') }}">Device Query</a>
+        <a href="{{ url_for('portal.compare') }}">Delta Compare</a>
+        <a href="{{ url_for('portal.runs') }}">Run History</a>
+        {% if current_user.is_admin %}
+        <a class="nav-admin" href="{{ url_for('admin.dashboard') }}">Admin Panel</a>
+        {% endif %}
+        <a href="{{ url_for('auth.account') }}">Account ({{ current_user.username }})</a>
+        <form class="inline-form" method="post" action="{{ url_for('auth.logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-link">Sign Out</button>
+        </form>
+      </nav>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-list">
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <span>Juniper Interface Error &amp; CRC Auditor</span>
+  </footer>
+</body>
+</html>

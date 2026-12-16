@@ -1,0 +1,65 @@
+{% extends "admin/_layout.html" %}
+
+{% block admin_content %}
+<section class="card">
+  <h1>Admin Panel Overview</h1>
+  <p class="muted">Manage portal column visibility/order/labels, Status Flag thresholds, Google Sheets target, and operator accounts.</p>
+
+  <div class="form-grid" style="margin-top: 1rem;">
+    <div class="card" style="margin-bottom: 0;">
+      <h2>Portal Columns</h2>
+      <p><strong>{{ vis_cols }}</strong> of <strong>{{ total_cols }}</strong> columns visible</p>
+      <a class="btn btn-sm" href="{{ url_for('admin.columns') }}">Edit Columns &amp; Order</a>
+    </div>
+
+    <div class="card" style="margin-bottom: 0;">
+      <h2>Status Thresholds</h2>
+      <p><strong>{{ active_rules }}</strong> active counter rule(s)</p>
+      <a class="btn btn-sm" href="{{ url_for('admin.thresholds') }}">Edit Thresholds</a>
+    </div>
+
+    <div class="card" style="margin-bottom: 0;">
+      <h2>Google Sheets Target</h2>
+      <p>
+        Tab: <code>{{ target.worksheet_name }}</code>
+        ({{ 'Enabled' if target.enabled else 'Disabled' }}, {{ target.publisher }})
+      </p>
+      <a class="btn btn-sm" href="{{ url_for('admin.sheets') }}">Manage Sheet Target</a>
+    </div>
+
+    <div class="card" style="margin-bottom: 0;">
+      <h2>Portal Accounts</h2>
+      <p><strong>{{ user_count }}</strong> registered account(s)</p>
+      <a class="btn btn-sm" href="{{ url_for('admin.users') }}">Manage Users &amp; Audit</a>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Recent Audit Trail</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Time (UTC)</th>
+          <th>User</th>
+          <th>Action</th>
+          <th>Detail</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in recent_audits %}
+          <tr>
+            <td>{{ entry.created_at.strftime('%Y-%m-%d %H:%M:%S') if entry.created_at else '' }}</td>
+            <td>{{ entry.user.username if entry.user else 'anonymous' }}</td>
+            <td><code>{{ entry.action }}</code></td>
+            <td>{{ entry.detail or '' }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" class="muted">No audit entries yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

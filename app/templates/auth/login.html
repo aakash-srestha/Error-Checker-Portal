@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Sign In - Juniper Interface Error Portal{% endblock %}
+
+{% block content %}
+<section class="card auth-card">
+  <h1>Portal Sign In</h1>
+  <p class="muted">Authenticate with your portal account. Jumphost SSH credentials are supplied per device query and are never stored.</p>
+
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+
+    <div class="form-group">
+      {{ form.username.label }}
+      {{ form.username(class="input", autocomplete="username", autofocus=true) }}
+      {% for err in form.username.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+    </div>
+
+    <div class="form-group">
+      {{ form.password.label }}
+      {{ form.password(class="input", autocomplete="current-password") }}
+      {% for err in form.password.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+    </div>
+
+    <div class="form-check">
+      {{ form.remember() }} {{ form.remember.label }}
+    </div>
+
+    <div class="form-actions">
+      {{ form.submit(class="btn btn-primary") }}
+    </div>
+  </form>
+</section>
+{% endblock %}

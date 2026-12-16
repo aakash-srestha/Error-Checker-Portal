@@ -1,0 +1,15 @@
+# Secrets - never commit
+.env
+service_account.json
+*.pem
+*.key
+instance/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Raw device captures may contain customer/circuit data
+samples/*_full.txt
